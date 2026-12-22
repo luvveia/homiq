@@ -786,10 +786,9 @@ const screens = {
         <label>Pesos per kWh<input name="rate" type="number" min="1" max="100" step="any" required value="${data.rate}"></label>
         <label>Reading day (1–28)<input name="billDay" type="number" min="1" max="28" step="1" required value="${data.billDay}"></label>
         <label class="wide">Monthly spending limit in ₱ (optional)<input name="budget" type="number" min="0" max="10000000" step="any" inputmode="decimal" value="${data.budget || ""}" placeholder="e.g. 2000"></label>
-        <p class="muted wide">You get a warning if your estimated bill goes over this.</p>
-        <button class="btn">Save</button></form>
-        ${bill ? `<div class="btns" style="margin-top:10px">${btn('billrate', `Use my ${monthName(bill.month)} bill price (₱${num(bill.amount/bill.kwh,2)})`)}</div>` : ''}
-        <p class="muted" style="margin-top:10px">Find the meter reading date on your bill. The price is one flat figure, so your real bill can differ.</p></div>
+        <p class="muted wide">Warns you if you may go over.</p>
+        <div class="btns" style="grid-column:1/-1"><button class="btn">Save</button>${bill ? btn('billrate', `Use bill price ₱${num(bill.amount/bill.kwh,2)}`) : ''}</div></form>
+        <p class="muted" style="margin-top:10px;text-align:center">Your real bill may differ.</p></div>
       <h2>Screen colors</h2>
       <div class="card">${seg('theme','x',[['dark','Dark'],['light','Light'],['auto','Same as phone']], data.theme)}</div>
       <h2>Guests</h2>
