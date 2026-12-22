@@ -1,11 +1,8 @@
-// Paste your Firebase web config here (see FIREBASE_SETUP.md).
-// Leave it as null to keep HomiQ offline-only.
-window.FIREBASE_CONFIG = null;
-/* Example:
-window.FIREBASE_CONFIG = {
-  apiKey: "...",
-  authDomain: "your-project.firebaseapp.com",
-  projectId: "your-project",
-  appId: "..."
+const firebaseConfig = {
+  apiKey: "AIzaSyAinpayjZ36wPgwHrCbZKGk79UropeSoAQ",
+  authDomain: "homiq-e0ae6.firebaseapp.com",
+  projectId: "homiq-e0ae6",
+  storageBucket: "homiq-e0ae6.firebasestorage.app",
+  messagingSenderId: "769210951912",
+  appId: "1:769210951912:web:bcffc82ac030c4746d815d"
 };
-*/
