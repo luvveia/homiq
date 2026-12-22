@@ -41,6 +41,7 @@ window.cloudCard = () => {
 };
 
 const box = document.body.appendChild(document.createElement('dialog'));
+box.tabIndex = -1; box.setAttribute('autofocus', '');   // nothing is highlighted until tapped
 function openSignIn(){
   box.innerHTML = `<div style="text-align:center">${LOGO.replace('<svg ','<svg style="width:72px;height:72px" ')}</div>
     <h2 style="text-align:center;margin:8px 0">Sign in to HomiQ</h2><p class="muted">${WHY}</p>
@@ -48,7 +49,7 @@ function openSignIn(){
     ${stack(button('in','Sign in','') + button('up','Create account'))}
     <p class="error" id="cloudError" role="alert" style="margin:8px 0 0"></p>
     <div style="display:flex;justify-content:space-between">${button('reset','Forgot password?').replace('btn soft','link')}${button('later','Not now').replace('btn soft','link')}</div>`;
-  box.showModal();
+  if (!box.open) box.showModal(); box.focus();
 }
 let tourDone = false;
 function offer(){   // asked once, after the tutorial
@@ -56,8 +57,8 @@ function offer(){   // asked once, after the tutorial
   localStorage.setItem('homiq-offered', '1');
   box.innerHTML = `<h2 style="text-align:center;margin:0 0 10px">Set up an account now?</h2>
     <p class="muted">Share your electricity data with your household and see it on your other devices. You can also do this later in Settings.</p>
-    ${stack(button('open','Set up now','') + button('later','Not now'))}`;
-  box.showModal();
+    ${stack(button('open','Set up now') + button('later','Not now'))}`;
+  box.showModal(); box.focus();
 }
 document.addEventListener('click', e => { if (e.target.closest('[data-guide="-1"]')) { tourDone = true; offer(); } });
 const fail = text => { const el = box.querySelector('#cloudError'); if (el) el.textContent = text; };

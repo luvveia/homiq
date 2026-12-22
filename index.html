@@ -145,6 +145,17 @@ dialog p{margin-bottom:18px;text-align:center}
 @media(prefers-reduced-motion:reduce){*,*::before{transition:none!important}}
 :focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 @media(max-width:350px){.picks{grid-template-columns:repeat(3,1fr)}}
+html{touch-action:manipulation;overscroll-behavior:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;padding-bottom:calc(88px + env(safe-area-inset-bottom))}
+input{-webkit-user-select:text;user-select:text}
+main{padding-bottom:0}
+dialog:focus{outline:0}
+*{scrollbar-width:none}
+*::-webkit-scrollbar{display:none}
+details.fold{margin-bottom:10px;padding:0 18px}
+details.fold>summary{color:var(--ink);border:0;margin:0;padding:17px 0;font-size:1.1rem}
+details.fold[open]{padding-bottom:16px}
+details.fold h2{margin-top:14px}
 form.read{grid-template-columns:minmax(0,1fr)}
 .read .kwh>span{display:flex;align-items:center;gap:10px;margin-top:8px;padding:0 18px 0 4px;border-radius:16px;background:var(--fill);border:1px solid var(--line)}
 .read .kwh>span:focus-within{border-color:var(--blue);box-shadow:0 0 0 3px rgba(10,111,224,.25)}
@@ -295,7 +306,7 @@ body:has(#coach[style*=block]) main{padding-bottom:60vh}
 <div id="toast" role="status"></div>
 <footer class="credit">Made by <a href="https://github.com/luvveia" target="_blank" rel="noopener">luvveia</a></footer>
 <nav id="nav" aria-label="Main"></nav>
-<dialog id="ask"><p id="askText"></p><div class="btns"><button type="button" class="btn soft" value="">Cancel</button><button type="button" class="btn" value="ok" id="askOk">OK</button></div></dialog>
+<dialog tabindex="-1" autofocus id="ask"><p id="askText"></p><div class="btns"><button type="button" class="btn soft" value="">Cancel</button><button type="button" class="btn" value="ok" id="askOk">OK</button></div></dialog>
 <script>
 'use strict';
 /* ================= Data ================= */
@@ -830,9 +841,25 @@ function render(){
     if (from === undefined || from === to) return;
     s.style.setProperty('--i', from); s.offsetWidth; getComputedStyle(s, '::before').transform; s.style.setProperty('--i', to);
   });
+  fold();
   const strip = $('.strip'), day = strip?.querySelector('[aria-pressed=true]');
   if (day) strip.scrollLeft += day.getBoundingClientRect().left - strip.getBoundingClientRect().left - (strip.clientWidth - day.offsetWidth) / 2;
   document.querySelectorAll('form[data-form]').forEach(f => Object.entries(drafts[formKey(f)] || {}).forEach(([n,v]) => { if (f.elements[n]) f.elements[n].value = v; }));
+}
+// long sections fold up, so the screens stay short
+const opened = new Set(['Account']);
+function fold(){
+  const only = tab === 'home' ? ['Last 7 days','What costs the most','Electricity each month'] : null;
+  if (!only && tab !== 'settings') return;
+  [...document.querySelectorAll('#view > h2')].forEach(h => {
+    const name = h.textContent, card = h.nextElementSibling;
+    if ((only && !only.includes(name)) || !card?.matches('.card')) return;
+    const d = document.createElement('details'), s = document.createElement('summary');
+    d.className = 'card fold'; d.open = opened.has(name); s.textContent = name;
+    card.classList.remove('card', 'list'); card.style.padding = '0';
+    h.replaceWith(d); d.append(s, card);
+    d.addEventListener('toggle', () => d.open ? opened.add(name) : opened.delete(name));
+  });
 }
 const commit = () => { Store.save(data); render(); };
 let toastTimer;
@@ -935,7 +962,7 @@ addEventListener('scroll', () => {
   const y = Math.max(0, Math.min(scrollY, max)), moved = y - lastY;
   if (y < 40) $('#nav').classList.remove('hide');
   else if (Math.abs(moved) < 6) return;
-  else $('#nav').classList.toggle('hide', moved > 0);
+  else $('#nav').classList.remove('hide');   // the bar stays put
   lastY = y;
 }, {passive:true});
 document.addEventListener('click', async e => {
@@ -1086,6 +1113,7 @@ function follow(){
   const ok = !!done?.(start), want = step === 2 && ok ? '[id^=card-]' : sel, mark = step + want;
   let el = tab === screen && want ? want.split(', ').map(x => $(x)).find(Boolean) : null;
   if (el?.matches('button')) el = el.closest('.card') || el;
+  const shut = el?.closest('details:not([open])'); if (shut) shut.open = true;
   if (el && ringFor !== mark) { ringFor = mark; el.scrollIntoView({block:'start'}); scrollBy(0,-16); }
   const r = el?.getBoundingClientRect();
   ring.style.display = r ? 'block' : 'none';
