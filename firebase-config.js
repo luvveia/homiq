@@ -1,4 +1,4 @@
-const firebaseConfig = {
+window.FIREBASE_CONFIG = {
   apiKey: "AIzaSyAinpayjZ36wPgwHrCbZKGk79UropeSoAQ",
   authDomain: "homiq-e0ae6.firebaseapp.com",
   projectId: "homiq-e0ae6",
