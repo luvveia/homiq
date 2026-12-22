@@ -34,6 +34,16 @@ function openSignIn(){
     <div style="text-align:center">${button('reset','Forgot password?').replace('btn soft','link')}${button('later','Not now').replace('btn soft','link')}</div>`;
   box.showModal();
 }
+let tourDone = false;
+function offer(){   // asked once, after the tutorial
+  if (user || !auth || step >= 0 || (window.newcomer && !tourDone) || localStorage.getItem('homiq-offered')) return;
+  localStorage.setItem('homiq-offered', '1');
+  box.innerHTML = `<h2 style="text-align:center;margin:0 0 10px">Set up an account now?</h2>
+    <p class="muted">Share your electricity data with your household and see it on your other devices. You can also do this later in Settings.</p>
+    <div class="btns">${button('open','Set up now','')}${button('later','Not now')}</div>`;
+  box.showModal();
+}
+document.addEventListener('click', e => { if (e.target.closest('[data-guide="-1"]')) { tourDone = true; offer(); } });
 const fail = text => { const el = box.querySelector('#cloudError'); if (el) el.textContent = text; };
 
 window.cloudChanged = () => {
@@ -153,7 +163,7 @@ if (window.FIREBASE_CONFIG) try {
   A.onAuthStateChanged(auth, u => {
     user = u; status = ''; home = ''; owner = false;
     if (u) box.close();
-    else if (!localStorage.getItem('homiq-welcomed')) { localStorage.setItem('homiq-welcomed', '1'); openSignIn(); }
+    else offer();
     if (tab === 'settings') render();
     sync();
   });
