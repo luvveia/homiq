@@ -2,25 +2,41 @@
 // Shares data, clean, render, ask, toast and Store with the script in index.html.
 const V = 'https://www.gstatic.com/firebasejs/13.5.1/';
 const META = 'homiq-sync';
+// used if firebase-config.js is missing or has the wrong format
+window.FIREBASE_CONFIG ||= {
+  apiKey: "AIzaSyAinpayjZ36wPgwHrCbZKGk79UropeSoAQ",
+  authDomain: "homiq-e0ae6.firebaseapp.com",
+  projectId: "homiq-e0ae6",
+  storageBucket: "homiq-e0ae6.firebasestorage.app",
+  messagingSenderId: "769210951912",
+  appId: "1:769210951912:web:bcffc82ac030c4746d815d"
+};
 const meta = () => { try { return JSON.parse(localStorage.getItem(META)) || {}; } catch { return {}; } };
 const setMeta = m => { try { localStorage.setItem(META, JSON.stringify(m)); } catch {} };
 
-let auth, fs, A, F, user = null, home = '', owner = false, status = '', busy = false, again = false, timer;
+let auth, fs, A, F, user = null, home = '', owner = false, ownerId = '', members = [], names = {}, watched = '', unwatch, status = '', busy = false, again = false, timer;
 let lastJson = JSON.stringify(data);
 
 function show(text){ status = text; const el = document.querySelector('#cloudStatus'); if (el) el.textContent = text; }
 
-const button = (act, text, cls='soft') => `<button type="button" class="btn ${cls}" data-cloud="${act}">${text}</button>`;
+const button = (act, text, cls='soft', attr='') => `<button type="button" class="btn ${cls}" data-cloud="${act}" ${attr}>${text}</button>`;
+const stack = html => `<div style="display:grid;gap:10px;margin-top:12px">${html}</div>`;
+const safe = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 const WHY = 'Recommended: use your data on other devices and share it with your household.';
+
+function people(){
+  return `<h2 style="margin:18px 0 4px">People (${members.length})</h2><div style="margin-bottom:4px">${members.map(id => `<div class="row"><div class="grow"><b>${safe(names[id] || 'Member')}</b><div class="muted">${id === ownerId ? 'Owner' : 'Member'}${id === user.uid ? ', you' : ''}</div></div>${owner && id !== user.uid ? `<button type="button" class="small danger" data-cloud="remove" data-uid="${safe(id)}">Remove</button>` : ''}</div>`).join('')}</div>`;
+}
 
 window.cloudCard = () => {
   const body = !window.FIREBASE_CONFIG ? '<p class="muted">Not set up yet.</p>'
     : !auth ? '<p class="muted">Cannot connect. Reopen the app when you are online.</p>'
-    : !user ? `<p class="muted" style="margin-bottom:12px">${WHY}</p><div class="btns">${button('open','Sign in','')}</div>`
-    : `<p>Signed in as <b>${user.email.replace(/[<>&]/g,'')}</b></p><div class="btns" style="margin-top:10px">${button('now','Sync now')}${button('out','Sign out')}</div>
-      <h2>Household sharing</h2>` + (home
-      ? `<label>Household code<input readonly value="${home}"></label><p class="muted" style="margin:8px 0">Anyone with this code can see and change this data.</p><div class="btns">${button('copy','Copy code')}${button('leave', owner ? 'Stop sharing' : 'Leave')}</div>`
-      : `<div class="btns">${button('share','Share my data','')}</div><label style="margin-top:12px">Have a code?<input id="cloudCode" autocomplete="off" autocapitalize="off"></label><div class="btns" style="margin-top:10px">${button('join','Join household')}</div>`);
+    : !user ? `<p class="muted">${WHY} To join a household, sign in first, then enter its code here.</p>${stack(button('open','Sign in or create account',''))}`
+    : `<p>Signed in as <b>${safe(user.email)}</b></p>` + (home
+      ? people() + `<label style="margin-top:12px">Household code<input readonly value="${safe(home)}"></label>
+        <p class="muted" style="margin-top:8px">Anyone with this code can join, see and edit.</p>${stack(button('copy','Copy code','') + button('leave', owner ? 'Stop sharing' : 'Leave household','soft danger'))}`
+      : `${stack(button('share','Share my household',''))}<label style="margin-top:16px">Or join with a code<input id="cloudCode" autocomplete="off" autocapitalize="off"></label>${stack(button('join','Join household'))}`)
+      + stack(button('now','Sync now') + button('out','Sign out'));
   return `<h2>Account</h2><div class="card">${body}<p class="muted" id="cloudStatus" role="status" style="margin-top:8px">${status}</p></div>`;
 };
 
@@ -29,9 +45,9 @@ function openSignIn(){
   box.innerHTML = `<div style="text-align:center">${LOGO.replace('<svg ','<svg style="width:72px;height:72px" ')}</div>
     <h2 style="text-align:center;margin:8px 0">Sign in to HomiQ</h2><p class="muted">${WHY}</p>
     <label>Email<input id="cloudEmail" type="email" autocomplete="email"></label><label style="margin-top:10px">Password<input id="cloudPass" type="password" autocomplete="current-password"></label>
-    <div class="btns" style="margin-top:14px">${button('in','Sign in','')}${button('up','Create account')}</div>
+    ${stack(button('in','Sign in','') + button('up','Create account'))}
     <p class="error" id="cloudError" role="alert" style="margin:8px 0 0"></p>
-    <div style="text-align:center">${button('reset','Forgot password?').replace('btn soft','link')}${button('later','Not now').replace('btn soft','link')}</div>`;
+    <div style="display:flex;justify-content:space-between">${button('reset','Forgot password?').replace('btn soft','link')}${button('later','Not now').replace('btn soft','link')}</div>`;
   box.showModal();
 }
 let tourDone = false;
@@ -40,7 +56,7 @@ function offer(){   // asked once, after the tutorial
   localStorage.setItem('homiq-offered', '1');
   box.innerHTML = `<h2 style="text-align:center;margin:0 0 10px">Set up an account now?</h2>
     <p class="muted">Share your electricity data with your household and see it on your other devices. You can also do this later in Settings.</p>
-    <div class="btns">${button('open','Set up now','')}${button('later','Not now')}</div>`;
+    ${stack(button('open','Set up now','') + button('later','Not now'))}`;
   box.showModal();
 }
 document.addEventListener('click', e => { if (e.target.closest('[data-guide="-1"]')) { tourDone = true; offer(); } });
@@ -70,7 +86,12 @@ async function sync(){
     const joined = mine.data()?.home || '';
     const ref = joined ? F.doc(fs, 'homes', joined) : userRef();
     const snap = joined ? await F.getDocFromServer(ref) : mine;
-    if (joined !== home || snap.data()?.owner) { home = joined; owner = snap.data()?.owner === user.uid; if (tab === 'settings') render(); }
+    const info = joined ? snap.data() || {} : {};
+    const seen = JSON.stringify([home, members, names]);
+    home = joined; ownerId = info.owner || ''; owner = ownerId === user.uid; members = info.members || []; names = info.names || {};
+    if (joined && snap.data() && !names[user.uid]) await F.updateDoc(ref, {[`names.${user.uid}`]: user.email});
+    if (tab === 'settings' && seen !== JSON.stringify([home, members, names])) render();
+    watch();
     const cloud = snap.data()?.json ? snap.data() : null;
     let m = meta();
     if (m.uid !== user.uid) m = {uid:user.uid, at:0, dirty:!data.sample, home};
@@ -98,21 +119,27 @@ async function sync(){
   if (again) { again = false; sync(); }
 }
 
+function watch(){          // live updates from the rest of the household
+  const code = user ? home : '';
+  if (code === watched) return;
+  unwatch?.(); watched = code;
+  unwatch = code ? F.onSnapshot(F.doc(fs, 'homes', code), () => sync(), () => sync()) : null;
+}
 const userRef = () => F.doc(fs, 'users', user.uid);
 const setHome = code => F.setDoc(userRef(), {home: code || F.deleteField()}, {merge:true});
 
-async function household(act){
+async function household(act, uid){
   try {
     if (act === 'share') {
       const ref = F.doc(F.collection(fs, 'homes'));
-      await F.setDoc(ref, {json:JSON.stringify(data), at:Date.now(), owner:user.uid, members:[user.uid]});
+      await F.setDoc(ref, {json:JSON.stringify(data), at:Date.now(), owner:user.uid, members:[user.uid], names:{[user.uid]:user.email}, blocked:[]});
       await setHome(ref.id);
     }
     if (act === 'join') {
       const code = document.querySelector('#cloudCode').value.trim();
       if (!/^\w{20}$/.test(code)) return show('Check the code. It has 20 letters and numbers.');
       if (!await ask('Join this household? This phone will show their data.', 'Join')) return;
-      await F.updateDoc(F.doc(fs, 'homes', code), {members:F.arrayUnion(user.uid)});
+      await F.updateDoc(F.doc(fs, 'homes', code), {members:F.arrayUnion(user.uid), [`names.${user.uid}`]:user.email});
       try { localStorage.setItem('homiq-before-sync', JSON.stringify(data)); } catch {}
       await setHome(code);
     }
@@ -122,7 +149,11 @@ async function household(act){
       if (owner) {
         await F.setDoc(userRef(), {json:JSON.stringify(data), at:Date.now()});
         await F.deleteDoc(ref);
-      } else { await F.updateDoc(ref, {members:F.arrayRemove(user.uid)}); await setHome(''); }
+      } else { await F.updateDoc(ref, {members:F.arrayRemove(user.uid), [`names.${user.uid}`]:F.deleteField()}); await setHome(''); }
+    }
+    if (act === 'remove') {
+      if (!await ask(`Remove ${names[uid] || 'this person'} from the household?`, 'Remove')) return;
+      await F.updateDoc(F.doc(fs, 'homes', home), {members:F.arrayRemove(uid), [`names.${uid}`]:F.deleteField(), blocked:F.arrayUnion(uid)});
     }
     await sync();
     if (tab === 'settings') render();
@@ -141,7 +172,7 @@ document.addEventListener('click', async e => {
   if (act === 'open') return openSignIn();
   if (act === 'later') return box.close();
   if (act === 'copy') return navigator.clipboard.writeText(home).then(() => show('Code copied.'), () => show('Press and hold the code to copy it.'));
-  if (['share','join','leave'].includes(act)) return household(act);
+  if (['share','join','leave','remove'].includes(act)) return household(act, e.target.closest('[data-uid]')?.dataset.uid);
   if (act === 'now') return sync();
   if (act === 'out') return A.signOut(auth);
   const email = document.querySelector('#cloudEmail').value.trim(), pass = document.querySelector('#cloudPass').value;
@@ -153,6 +184,7 @@ document.addEventListener('click', async e => {
 });
 
 addEventListener('online', sync);
+document.addEventListener('click', e => { if (e.target.closest('[data-tab="settings"]')) sync(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
 
 if (window.FIREBASE_CONFIG) try {
@@ -161,7 +193,7 @@ if (window.FIREBASE_CONFIG) try {
   const app = App.initializeApp(window.FIREBASE_CONFIG);
   auth = A.getAuth(app); fs = F.getFirestore(app);
   A.onAuthStateChanged(auth, u => {
-    user = u; status = ''; home = ''; owner = false;
+    user = u; status = ''; home = ''; owner = false; members = []; names = {}; watch();
     if (u) box.close();
     else offer();
     if (tab === 'settings') render();

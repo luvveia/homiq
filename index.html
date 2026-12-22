@@ -781,6 +781,7 @@ const screens = {
   settings(){
     const bill = sortedBills().at(-1);
     return title('Settings', 'HomiQ', '<button class="link" data-tab="home">Done</button>') + `
+      ${window.cloudCard?.() || ''}
       <h2>Price and billing</h2>
       <div class="card"><form novalidate data-form="price">
         <label>Pesos per kWh<input name="rate" type="number" min="1" max="100" step="any" required value="${data.rate}"></label>
@@ -797,7 +798,6 @@ const screens = {
       <div class="card"><button type="button" class="btn" data-guide="0">How to use HomiQ</button></div>
       <h2>Color theme</h2>
       <div class="card">${seg('color','x',[['blue','Blue'],['rose','Rose'],['sage','Sage'],['gray','Gray']], data.color || 'blue')}<label style="margin-top:14px">Color strength<input id="strength" type="range" min="40" max="100" step="5" value="${data.strength || 100}"></label><div class="line2 muted"><span>Softer</span><span>Stronger</span></div></div>
-      ${window.cloudCard?.() || ''}
       <h2>Backup</h2>
       <div class="card"><div class="btns">${btn('export','Download backup')}</div>
         <label class="upload" style="margin-top:12px">${badge('receipt','gray')}<span><b>Restore from a backup</b><small>Choose a HomiQ .json file</small></span><input class="file" type="file" id="restore" accept=".json,application/json"></label></div>
